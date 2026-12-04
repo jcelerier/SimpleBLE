@@ -69,14 +69,14 @@ jobs:
           {os: ubuntu-22.04, arch: aarch64},
           {os: windows-2022, arch: AMD64},
           {os: windows-2022, arch: x86},
-          {os: macos-12    , arch: x86_64},
-          {os: macos-12    , arch: universal2},
-          {os: macos-12    , arch: arm64},
+          {os: xcode-27, arch: x86_64},
+          {os: xcode-27, arch: universal2},
+          {os: xcode-27, arch: arm64},
         ]
 
     steps:
       - name: Clone repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
         env:
           TAG: ${{ inputs.tag || github.ref }}
         with:
@@ -89,7 +89,7 @@ jobs:
           platforms: arm64
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v6
         with:
           python-version: 3.11
           cache: "pip"
@@ -103,13 +103,15 @@ jobs:
           CIBW_BEFORE_ALL_LINUX: "yum update -y && yum group install -y \"Development Tools\" && yum install -y dbus-devel"
           CIBW_ARCHS_LINUX: ${{ matrix.options.arch }}
           CIBW_ARCHS_MACOS: ${{ matrix.options.arch }}
+          CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=12.0
+          CIBW_TEST_COMMAND_MACOS: python -c "import simplepyble"
           CIBW_ARCHS_WINDOWS: ${{ matrix.options.arch }}
           CIBW_SKIP: "*musllinux_* pp*"
 
       - name: Upload wheels to job
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: simpleble-wheels
+          name: simpleble-wheels-${{ matrix.options.os }}-${{ matrix.options.arch }}
           path: wheelhouse/*.whl
 
       - name: Check Packages

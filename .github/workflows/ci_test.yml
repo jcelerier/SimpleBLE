@@ -31,27 +31,26 @@ jobs:
   # ------------------------------------------------------------
 
   test-macos:
-    runs-on: macos-12
+    runs-on: xcode-27
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
 
     steps:
     - name: Clone Repository
-      uses: actions/checkout@v3
-    - name: Setup Cmake
-      uses: jwlawson/actions-setup-cmake@v1.13
-      with:
-        cmake-version: '3.21'
+      uses: actions/checkout@v6
     - name: Clone and build GTest
       run: |
         git clone https://github.com/google/googletest
         cd $GITHUB_WORKSPACE/googletest
-        cmake . -B build
+        cmake . -B build -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_BUILD_TYPE=Release
         cmake --build ./build --config Release --parallel 4
         cmake --install ./build --prefix ./install
-    - name: Compile Tests for MacOS arm64
+    - name: Build and run macOS tests on arm64 and x86_64
       run: |
-        cmake -B $GITHUB_WORKSPACE/build_test -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 -DCMAKE_BUILD_TYPE=Release -DGTEST_ROOT=$GITHUB_WORKSPACE/googletest/install -S $GITHUB_WORKSPACE/simpleble -DSIMPLEBLE_TEST=ON
+        cmake -B $GITHUB_WORKSPACE/build_test -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_BUILD_TYPE=Release -DGTEST_ROOT=$GITHUB_WORKSPACE/googletest/install -S $GITHUB_WORKSPACE/simpleble -DSIMPLEBLE_TEST=ON
         cmake --build $GITHUB_WORKSPACE/build_test --config Release --parallel 4
-        $GITHUB_WORKSPACE/build_test/bin/simpleble_test
+        arch -arm64 "$GITHUB_WORKSPACE/build_test/bin/simpleble_test"
+        arch -x86_64 "$GITHUB_WORKSPACE/build_test/bin/simpleble_test"
 
   # ------------------------------------------------------------
 

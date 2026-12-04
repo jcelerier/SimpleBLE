@@ -150,7 +150,9 @@ jobs:
   # ------------------------------------------------------------
 
   cpp-release-macos:
-    runs-on: macos-12
+    runs-on: xcode-27
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
 
     strategy:
       fail-fast: false
@@ -161,16 +163,11 @@ jobs:
 
     steps:
       - name: Clone repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
         env:
           TAG: ${{ inputs.tag || github.ref }}
         with:
           ref: ${{ env.TAG }}
-
-      - name: Setup CMake
-        uses: jwlawson/actions-setup-cmake@v1.13
-        with:
-          cmake-version: '3.21'
 
       - name: Compile SimpleBLE
         run: |
@@ -184,12 +181,15 @@ jobs:
           cmake -B $GITHUB_WORKSPACE/build -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}" -DCMAKE_BUILD_TYPE=Release -S $GITHUB_WORKSPACE/simpleble -DBUILD_SHARED_LIBS=$BUILD_SHARED_LIBS
           cmake --build $GITHUB_WORKSPACE/build --config Release --parallel 4
           cmake --install $GITHUB_WORKSPACE/build --prefix $GITHUB_WORKSPACE/build/install
+          for lib in "$GITHUB_WORKSPACE"/build/install/lib/libsimpleble*; do
+            test "$(lipo -archs "$lib")" = "${{ matrix.arch }}"
+          done
 
           mkdir -p $GITHUB_WORKSPACE/artifacts
           zip -r $GITHUB_WORKSPACE/artifacts/simpleble_${{ matrix.type }}_macos-${{ matrix.arch }}.zip $GITHUB_WORKSPACE/build/install
 
       - name: Upload binaries to job
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: simpleble_${{ matrix.type }}_macos-${{ matrix.arch }}
           path: artifacts/simpleble_${{ matrix.type }}_macos-${{ matrix.arch }}.zip
