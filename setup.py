@@ -43,7 +43,8 @@ cmake_options.append(f"-Dpybind11_DIR={pybind11.get_cmake_dir()}")
 if sys.platform == "win32":
     cmake_options.append("-DCMAKE_SYSTEM_VERSION=10.0.19041.0")
 elif sys.platform.startswith("darwin"):
-    cmake_options.append("-DCMAKE_OSX_DEPLOYMENT_TARGET=10.15")
+    deployment_target = os.environ.get("MACOSX_DEPLOYMENT_TARGET", "10.15")
+    cmake_options.append(f"-DCMAKE_OSX_DEPLOYMENT_TARGET={deployment_target}")
 cmake_options.append(f"-DPYTHON_EXECUTABLE={sys.executable}")
 cmake_options.append(f"-DSIMPLEPYBLE_VERSION={version_str}")
 

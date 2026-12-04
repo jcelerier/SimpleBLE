@@ -47,11 +47,11 @@ jobs:
 
     strategy:
       matrix:
-        os: [ubuntu-22.04 , windows-2022, macos-12]
+        os: [ubuntu-22.04, windows-2022, xcode-27]
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - name: Set up QEMU
         if: runner.os == 'Linux'
@@ -60,7 +60,7 @@ jobs:
           platforms: arm64
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v6
         with:
           python-version: 3.11
           cache: "pip"
@@ -76,13 +76,15 @@ jobs:
           CIBW_BEFORE_ALL_LINUX: "yum update -y && yum group install -y \"Development Tools\" && yum install -y dbus-devel"
           CIBW_ARCHS_LINUX: x86_64 i686 aarch64
           CIBW_ARCHS_MACOS: x86_64 universal2 arm64
+          CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=12.0
+          CIBW_TEST_COMMAND_MACOS: python -c "import simplepyble"
           CIBW_ARCHS_WINDOWS: AMD64 x86
           CIBW_SKIP: "*musllinux_* pp*"
 
       - name: Upload wheels
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: simpleble-wheels
+          name: simpleble-wheels-${{ matrix.os }}
           path: wheelhouse/*.whl
 
       - name: Check Packages
